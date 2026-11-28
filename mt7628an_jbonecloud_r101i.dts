@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+// Experimental R101i FW28 port. Do not flash before RAM boot verification.
+#include "mt7628an.dtsi"
+
+/ {
+ compatible = "jbonecloud,r101i", "mediatek,mt7628an-soc";
+ model = "JBoneCloud R101i FW28 (experimental)";
+ aliases { label-mac-device = &ethernet; };
+};
+
+&spi0 {
+ status = "okay";
+ flash@0 {
+  compatible = "jedec,spi-nor";
+  reg = <0>;
+  spi-max-frequency = <10000000>;
+  partitions {
+   compatible = "fixed-partitions";
+   #address-cells = <1>;
+   #size-cells = <1>;
+   partition@0 { label = "u-boot"; reg = <0x0 0x30000>; read-only; };
+   partition@30000 { label = "config"; reg = <0x30000 0x10000>; read-only; };
+   partition@40000 {
+    label = "factory"; reg = <0x40000 0x10000>; read-only;
+    nvmem-layout {
+     compatible = "fixed-layout";
+     #address-cells = <1>;
+     #size-cells = <1>;
+     eeprom_factory_0: eeprom@0 { reg = <0x0 0x400>; };
+     macaddr_factory_4: macaddr@4 { reg = <0x4 0x6>; };
+    };
+   };
+   partition@50000 { compatible = "denx,uimage"; label = "firmware"; reg = <0x50000 0xfb0000>; read-only; };
+  };
+ };
+};
+
+&ethernet {
+ nvmem-cells = <&macaddr_factory_4>;
+ nvmem-cell-names = "mac-address";
+};
+
+&wmac {
+ status = "okay";
+ nvmem-cells = <&eeprom_factory_0>;
+ nvmem-cell-names = "eeprom";
+};
+
+&ehci { status = "okay"; };
+&ohci { status = "okay"; };
+// No unverified GPIOs are driven, including modem power/reset and LEDs.
